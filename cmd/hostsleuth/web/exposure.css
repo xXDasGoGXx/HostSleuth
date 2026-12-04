@@ -1,0 +1,12 @@
+/* Exposure view. */
+.exposure-conclusion { margin: 16px 0 10px; font-size: 1.05rem; line-height: 1.45; }
+.exposure-group, .exposure-tunnels { margin-top: 12px; }
+.exposure-group.reach-public, .exposure-group.reach-all { border-left: 4px solid var(--warn); }
+.exposure-group.reach-lan { border-left: 4px solid var(--accent); }
+.exposure-row { display: grid; grid-template-columns: 7em minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--line-soft); font-size: .84rem; overflow-wrap: anywhere; }
+.exposure-row:first-of-type { border-top: 0; }
+.exposure-port { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.exposure-owner { color: var(--muted); }
+.exposure-attn { grid-column: 1 / -1; color: var(--bad); font-size: .8rem; }
+.exposure-row.attention .exposure-port { color: var(--bad); font-weight: 700; }
+@media (max-width: 620px) { .exposure-row { grid-template-columns: 1fr; gap: 2px; } }

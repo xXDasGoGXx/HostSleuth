@@ -64,6 +64,10 @@ func main() {
 		runEvents(os.Args[2:])
 	case "containers":
 		runContainers(os.Args[2:])
+	case "exposure":
+		runExposure(os.Args[2:])
+	case "alert-test":
+		runAlertTest(os.Args[2:])
 	case "serve":
 		runServe(os.Args[2:])
 	case "version":
@@ -76,7 +80,7 @@ func main() {
 
 func usage() {
 	fmt.Println("HostSleuth - local-first Linux change recorder and diagnostics")
-	fmt.Println("usage: hostsleuth <snapshot|diagnose|contract|dns|proxy|permissions|starttls|cert-rollout|service|incident|reboot|containers|workbench|action|evidence|events|serve|version> [options]")
+	fmt.Println("usage: hostsleuth <snapshot|diagnose|contract|dns|proxy|permissions|starttls|cert-rollout|service|incident|reboot|containers|exposure|alert-test|workbench|action|evidence|events|serve|version> [options]")
 }
 
 func buildRevision() string {
@@ -243,7 +247,18 @@ func runServe(args []string) {
 	allowedReloadServices := &stringListFlag{}
 	fs.Var(allowedRestartServices, "allow-restart-service", "allow one systemd service for service.restart; repeat for additional services")
 	fs.Var(allowedReloadServices, "allow-reload-service", "allow one systemd service for service.reload; repeat for additional services")
+	alertConfig := alertFlags(fs)
 	_ = fs.Parse(args)
+	alertCfg := alertConfig()
+	if err := alertCfg.Validate(); err != nil {
+		log.Fatal(err)
+	}
+	var alerter *core.Alerter
+	if alertCfg.Enabled() {
+		host, _ := os.Hostname()
+		alerter = core.NewAlerter(alertCfg, host)
+		log.Printf("alerts on: %v (max %d per hour)", alertCfg.Destinations(), alerter.Config.MaxPerHour)
+	}
 	store := core.Store{Dir: *state}
 	actionPolicy, err := core.NewActionPolicyWithReload(*enableActions, *allowedRestartServices, *allowedReloadServices)
 	if err != nil {
@@ -258,7 +273,17 @@ func runServe(args []string) {
 		defer ccancel()
 		cur := core.Collect(cctx)
 		if old, err := store.LoadSnapshot(); err == nil {
-			_ = store.AppendEvents(core.DiffSnapshots(old, cur))
+			events := core.DiffSnapshots(old, cur)
+			_ = store.AppendEvents(events)
+			if alerter != nil && len(events) > 0 {
+				go func() {
+					actx, acancel := context.WithTimeout(ctx, 90*time.Second)
+					defer acancel()
+					if _, err := alerter.Notify(actx, events); err != nil {
+						log.Printf("alert delivery failed: %v", err)
+					}
+				}()
+			}
 		}
 		_ = store.SaveSnapshot(cur)
 	}
@@ -307,6 +332,7 @@ func runServe(args []string) {
 	appCSS, appJS = appendAdminConsoleV2Assets(appCSS, appJS)
 	appCSS, appJS = appendContainerStoryAssets(appCSS, appJS)
 	appCSS, appJS = appendReplayAssets(appCSS, appJS)
+	appCSS, appJS = appendExposureAssets(appCSS, appJS)
 	appCSS, appJS = appendConsoleV3Assets(appCSS, appJS)
 
 	mux := http.NewServeMux()
@@ -394,6 +420,7 @@ func runServe(args []string) {
 	})
 	registerRebootStoryAPI(mux, store)
 	registerContainerStoryAPI(mux, store)
+	registerExposureAPI(mux, store)
 	registerShareAPI(mux, store)
 	registerReplayAPI(mux, store)
 	registerEndpointContractAPI(mux, store)
