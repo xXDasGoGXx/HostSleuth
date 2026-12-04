@@ -53,6 +53,7 @@ This file stays intentionally short. Completed milestone detail belongs in `docs
 - [x] v1.3.0 Container Story, container updates, Share redacted and README front page (PR #93), published from `c9dc7bc420c6a712608f43f717c1ce435b10178c`, live on OMV, recovery PR #140.
 - [x] v1.4.0 Replay home screen (PR #95), published from `b8c3218b3502e568b2b3ab354808c30441a69d52`, live on OMV, recovery PR #142.
 - [x] v1.5.0 why a container is unhealthy (PR #97), published from `7869173340f86720a712370e537a8e2c82000032`, live on OMV, recovery PR #208.
+- [x] v1.6.0 Exposure + opt-in alerts (PR #99), published from `b0af89c2564b523b730217301f35f947653a7e65`, live on OMV with email alerts, recovery PR #359.
 
 ## Records
 
@@ -97,12 +98,13 @@ This file stays intentionally short. Completed milestone detail belongs in `docs
 - v1.3.0 containers, share and README: `docs/history/V1.3.0-CONTAINERS-SHARE-README.md`
 - v1.4.0 Replay: `docs/history/V1.4.0-REPLAY.md`
 - v1.5.0 why unhealthy: `docs/history/V1.5.0-WHY-UNHEALTHY.md`
+- v1.6.0 Exposure and alerts: `docs/history/V1.6.0-EXPOSURE-ALERTS.md`
 
 ## Current state
 
-Stable/public/live/recovery are aligned on `v1.5.0` / `mjmalleo/hostsleuth:1.5.0`, published from exact source `7869173340f86720a712370e537a8e2c82000032`.
+Stable/public/live/recovery are aligned on `v1.6.0` / `mjmalleo/hostsleuth:1.6.0`, published from exact source `b0af89c2564b523b730217301f35f947653a7e65`.
 
-Candidate next: pair loopback dynamic-port listener replacements outside reboots (a local process rotates them; about 25 lines in six days on OMV). Not started.
+Candidates next: weekly digest, compose drift (running container vs its compose file), an alerts settings page; and pair loopback dynamic-port listener replacements outside reboots (a local process rotates them; about 25 lines in six days on OMV). Not started.
 
 Docker `1.0.1` and `latest` resolve to verified OCI index `sha256:ae747aac332d953eed7826f27ee67548d8295da2638cd553461804c4ebbefe36`.
 
