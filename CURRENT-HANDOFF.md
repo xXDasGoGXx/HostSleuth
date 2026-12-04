@@ -1,8 +1,16 @@
 # HostSleuth — Current Handoff
 
-Last updated: 2026-10-19 (v1.5.0)
+Last updated: 2026-12-03 (v1.6.0)
 
-## Stable / public / live / recovery state — v1.5.0
+## Stable / public / live / recovery state — v1.6.0
+
+Stable/public/live/recovery are aligned on `v1.6.0` / `mjmalleo/hostsleuth:1.6.0`, published from exact source `b0af89c2564b523b730217301f35f947653a7e65` (PR #99) by release workflow `47256429439`.
+
+v1.6.0 (record: `docs/history/V1.6.0-EXPOSURE-ALERTS.md`): an Exposure story (what listens, how far it reaches, which ports are worth a look, outbound tunnels) and opt-in alerts by email, ntfy or webhook, with dedupe, an hourly cap and "recovered" messages.
+
+Verified live 2026-12-03 (OMV clock 2026-12-04 03:07 UTC): assets match `SHA256SUMS`; amd64 reports `v1.6.0 (b0af89c2564b)`; OMV compose sync pulled `mjmalleo/hostsleuth:1.6.0` and came up healthy (backup `compose-backups/hostsleuth/20261204T030713Z.yaml`); `/api/about` = `v1.6.0` / `b0af89c2564b`; log `alerts on: [email] (max 6 per hour)`; `/api/exposure` on the real host: 53 on every address, 9 on one LAN address, 17 local, 0 public, tunnel `bag-cloudflared`; the six flagged ports are the LAN file shares (RPC 111, NetBIOS 139, SMB 445, NFS 2049), which the ISR does not forward. Alerts go to fbeye@fbeye.org through the mail VM (192.168.1.190:25, STARTTLS name mail.fbeye.org). Recovery: `OMV-Docker-Rebuild` PR #359 merged at `bc61648740f097df354cae5b4f78a9d5c01ae44a`.
+
+## Previous release — v1.5.0
 
 Stable/public/live/recovery are aligned on `v1.5.0` / `mjmalleo/hostsleuth:1.5.0`, published from exact source `7869173340f86720a712370e537a8e2c82000032` (PR #97) by release workflow `39295943111`.
 
