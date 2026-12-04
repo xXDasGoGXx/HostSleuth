@@ -78,6 +78,19 @@ hostsleuth containers
 hostsleuth containers qbittorrent
 ```
 
+What other machines can reach (listening and published ports by reach, proxies, tunnels):
+
+```bash
+hostsleuth exposure
+```
+
+Send a test alert to every destination you configure (the same flags turn alerts on for `serve`):
+
+```bash
+hostsleuth alert-test --alert-ntfy https://ntfy.sh/my-topic
+hostsleuth alert-test --alert-email-to me@example.org --alert-smtp mail.example.org:587
+```
+
 Show recent events (add `--all` to include routine listener churn; the Web API equivalent is `/api/events?all=1`):
 
 ```bash

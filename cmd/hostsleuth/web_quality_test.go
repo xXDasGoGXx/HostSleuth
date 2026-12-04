@@ -36,6 +36,7 @@ func assembledWebAssetsForTest(t *testing.T) ([]byte, []byte, []byte) {
 	appCSS, appJS = appendAdminConsoleV2Assets(appCSS, appJS)
 	appCSS, appJS = appendContainerStoryAssets(appCSS, appJS)
 	appCSS, appJS = appendReplayAssets(appCSS, appJS)
+	appCSS, appJS = appendExposureAssets(appCSS, appJS)
 	appCSS, appJS = appendConsoleV3Assets(appCSS, appJS)
 	return indexHTML, appCSS, appJS
 }

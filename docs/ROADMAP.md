@@ -621,6 +621,15 @@ Bounded non-feature improvements may proceed between milestones:
 - browser-local recent targets/preferences only;
 - performance budget for initial UI load and large retained-event rendering.
 
+## v1.6.0 — Exposure + opt-in Alerts — owner-approved 2026-12-03
+
+Owner asked for the most-wanted additions after a public-exposure audit of his own estate. Two bounded, read-only-compatible features:
+
+- **Exposure:** listening and Docker-published ports from the snapshot, grouped by reach, with reverse proxies, outbound tunnels and sensitive ports beyond loopback flagged. No outside probing.
+- **Alerts:** explicit opt-in delivery of the existing event summaries to destinations the operator names (SMTP, ntfy, webhook). This is a deliberate exception to "nothing leaves the machine": off by default, no telemetry, no automatic sharing, credentials only from the environment, deduplicated and rate-limited. It does not change the no-remediation rule.
+
+Design record: `docs/design/V1.6-EXPOSURE-ALERTS.md`.
+
 ## Guardrails that remain in force
 
 Do not drift into:

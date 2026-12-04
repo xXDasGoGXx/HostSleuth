@@ -248,6 +248,30 @@ CLI: `hostsleuth containers` (all) or `hostsleuth containers NAME`. API: `GET /a
 
 ![Container Story](images/container-story.png)
 
+### Exposure
+
+Question answered:
+
+> What on this box can other machines reach?
+
+Every listening socket and Docker-published port from the latest snapshot, grouped by how far it reaches: a **public address**, **every address**, **one LAN address**, or **this host only**. Docker's own `docker-proxy` sockets are folded into the container that published the port, so each port appears once with the right owner. Reverse proxies (Nginx Proxy Manager, Traefik, Caddy, HAProxy, SWAG, Zoraxy) are marked, because whatever they forward is reachable through their ports. Outbound tunnel connectors (Cloudflare Tunnel, Tailscale, ngrok, frp, zrok, Pangolin/newt, NetBird, ZeroTier) are listed separately: they can publish services with no open port at all.
+
+Ports that rarely belong beyond the host (databases, Redis, memcached, the Docker API, Telnet, VNC, RDP, SMB, NFS, RPC) are flagged when they answer on more than loopback, and so is anything bound to a public address; flagged rows come first. Nothing is probed from outside, and the page says what it cannot see: the router's port forwards, host firewall rules, and which names a tunnel publishes at its provider.
+
+API: `GET /api/exposure`. CLI: `hostsleuth exposure`.
+
+### Alerts (opt-in)
+
+HostSleuth can tell you when something goes wrong instead of waiting for you to look. It is **off unless you give it a destination**:
+
+- email through your own SMTP server (`--alert-email-to`, `--alert-smtp host:port`, optional `--alert-email-from`; STARTTLS is used when offered and the certificate is verified, against `--alert-smtp-tls-name` when you connect by IP; a login comes only from `HOSTSLEUTH_SMTP_USER` / `HOSTSLEUTH_SMTP_PASSWORD`);
+- an [ntfy](https://ntfy.sh) topic (`--alert-ntfy https://ntfy.sh/your-topic`, token from `HOSTSLEUTH_NTFY_TOKEN`) for phone push;
+- a webhook (`--alert-webhook URL`): a JSON POST with `text` and `content`, so Slack and Discord incoming webhooks work as they are.
+
+What is sent: one message per snapshot that has something worth knowing (a reboot, a container or service that stopped, failed, restarted or went unhealthy, something that disappeared, a configuration file that vanished) and recoveries from a bad state. Listener changes only with `--alert-listeners`. The same line is not repeated within 6 hours and at most `--alert-max-per-hour` (6) messages go out per hour; what is held back is counted in the next message. Only the event summaries HostSleuth already records are sent.
+
+Check a destination with `hostsleuth alert-test` and the same flags.
+
 ### Why it is unhealthy
 
 Question answered:

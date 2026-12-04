@@ -26,6 +26,8 @@ The home screen is **Replay**: your containers drawn as a blueprint, grouped by 
 | **The proxy returns 502—where?** | Proxy Path walks the public URL and the upstream separately and shows where they diverge. |
 | **Is DNS lying to me?** | DNS Detective compares the system resolver with resolvers you choose and flags split-view answers. |
 | **Which server still has the old certificate?** | Cert Rollout checks up to 16 endpoints against the expected fingerprint. |
+| **What can other machines reach on this box?** | Exposure: every listening and published port by reach (public, every address, LAN, this host only), reverse proxies, outbound tunnels, and databases or admin ports that answer beyond the host, flagged first. |
+| **Can you tell me when it breaks?** | Opt-in alerts by email, ntfy or webhook (Slack/Discord) for reboots, failures, restarts, unhealthy containers and recoveries, with no repeats and an hourly cap. |
 | **Can I ask for help without doxxing my network?** | **Share redacted** on every result: host names, addresses, container names, paths and secrets become consistent aliases; ports, statuses and exit codes stay. |
 
 <table>
@@ -68,7 +70,7 @@ The first snapshot is the baseline, so the change timeline starts empty and fill
 ## Safe by design
 
 - **Read-only by default.** It does not restart, repair, update, reconfigure or reboot anything. Native mode offers two opt-in, per-service allowlisted actions (`service.restart`, `service.reload`) with preview, exact confirmation and audit; Docker mode offers none.
-- **Local.** Nothing leaves the machine. No telemetry, no cloud, no accounts.
+- **Local.** Nothing leaves the machine unless you turn on alerts and choose where they go. No telemetry, no cloud, no accounts.
 - **Careful with secrets.** Container details come from a field-limited `docker inspect` that never reads environment variables or mounts; private keys and config file contents are never read.
 - **Honest.** Timing is shown as context, never as proof of cause.
 
