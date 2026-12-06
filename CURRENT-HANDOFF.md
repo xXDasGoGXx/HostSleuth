@@ -1,8 +1,16 @@
 # HostSleuth — Current Handoff
 
-Last updated: 2026-12-03 (v1.6.0)
+Last updated: 2026-12-06 (v1.6.1)
 
-## Stable / public / live / recovery state — v1.6.0
+## Stable / public / live / recovery state — v1.6.1
+
+Stable/public/live/recovery are aligned on `v1.6.1` / `mjmalleo/hostsleuth:1.6.1`, published from exact source `dff486b9ff61ce46a232608b26e4e9b18e3c5b59` (PR #101) by release workflow `47669544001`.
+
+v1.6.1 (record: `docs/history/V1.6.1-CONTAINER-BADGES.md`): container badges describe now and the last day, not the whole week. A stop requested through Docker (a `kill` event shortly before the `die`) is "stopped through Docker", not a crash, even when it ends in SIGKILL. Unstable = a crash or unhealthy spell in the last 24 h, or 2+ in 7 days. Cards show crashes, host-reboot restarts and the last problem with how it ended.
+
+Verified live 2026-12-06 (08:55 Phoenix): OMV compose sync pulled `mjmalleo/hostsleuth:1.6.1` and came up healthy (backup `compose-backups/hostsleuth/20261206T155453Z.yaml`); `/api/about` = `v1.6.1` / `dff486b9ff61`; `/api/containers` flags nothing; backblaze-snapshotter shows 3 restarts (2 host reboots, 1 crash: the 1.6.0-recorded SIGKILL of 12-04) and backblaze-uploader "unhealthy for 5 minutes, then recovered", both without a badge. CI checked a real `docker restart -t 2` of a SIGTERM-ignoring container: recorded as stopped through Docker, info, no badge. Recovery: `OMV-Docker-Rebuild` PR #380 merged at `ddc8668fc4944f2c626219244fd60c03449fdae6`.
+
+## Previous release — v1.6.0
 
 Stable/public/live/recovery are aligned on `v1.6.0` / `mjmalleo/hostsleuth:1.6.0`, published from exact source `b0af89c2564b523b730217301f35f947653a7e65` (PR #99) by release workflow `47256429439`.
 

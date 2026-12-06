@@ -10,8 +10,8 @@ project:
   license: MIT
 
 current_state:
-  stable_release: v1.5.0
-  stable_source_commit: 7869173340f86720a712370e537a8e2c82000032
+  stable_release: v1.6.1
+  stable_source_commit: dff486b9ff61ce46a232608b26e4e9b18e3c5b59
   canonical_handoff: CURRENT-HANDOFF.md
   human_operations_map: docs/OPERATIONS.md
 

@@ -54,6 +54,7 @@ This file stays intentionally short. Completed milestone detail belongs in `docs
 - [x] v1.4.0 Replay home screen (PR #95), published from `b8c3218b3502e568b2b3ab354808c30441a69d52`, live on OMV, recovery PR #142.
 - [x] v1.5.0 why a container is unhealthy (PR #97), published from `7869173340f86720a712370e537a8e2c82000032`, live on OMV, recovery PR #208.
 - [x] v1.6.0 Exposure + opt-in alerts (PR #99), published from `b0af89c2564b523b730217301f35f947653a7e65`, live on OMV with email alerts, recovery PR #359.
+- [x] v1.6.1 container badges describe now, not the whole week (PR #101), published from `dff486b9ff61ce46a232608b26e4e9b18e3c5b59`, live on OMV, recovery PR #380.
 
 ## Records
 
@@ -99,10 +100,11 @@ This file stays intentionally short. Completed milestone detail belongs in `docs
 - v1.4.0 Replay: `docs/history/V1.4.0-REPLAY.md`
 - v1.5.0 why unhealthy: `docs/history/V1.5.0-WHY-UNHEALTHY.md`
 - v1.6.0 Exposure and alerts: `docs/history/V1.6.0-EXPOSURE-ALERTS.md`
+- v1.6.1 container badges: `docs/history/V1.6.1-CONTAINER-BADGES.md`
 
 ## Current state
 
-Stable/public/live/recovery are aligned on `v1.6.0` / `mjmalleo/hostsleuth:1.6.0`, published from exact source `b0af89c2564b523b730217301f35f947653a7e65`.
+Stable/public/live/recovery are aligned on `v1.6.1` / `mjmalleo/hostsleuth:1.6.1`, published from exact source `dff486b9ff61ce46a232608b26e4e9b18e3c5b59`.
 
 Candidates next: weekly digest, compose drift (running container vs its compose file), an alerts settings page; and pair loopback dynamic-port listener replacements outside reboots (a local process rotates them; about 25 lines in six days on OMV). Not started.
 
