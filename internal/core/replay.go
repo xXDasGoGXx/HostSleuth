@@ -391,6 +391,8 @@ func BuildReplay(snap Snapshot, events []Event) Replay {
 			switch {
 			case strings.Contains(how, "out of memory"):
 				kind, fault = "oom", true
+			case strings.Contains(how, "through Docker"):
+				kind = "clean"
 			case strings.Contains(how, "crashed") || strings.Contains(how, "SIGKILL"):
 				kind, fault = "crash", true
 			case strings.Contains(how, "not reported"):

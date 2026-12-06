@@ -241,3 +241,53 @@ func TestDockerInspectFormatToleratesMissingOptionalKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyDockerExitsMarksStopsRequestedThroughDocker(t *testing.T) {
+	base := time.Date(2026, 12, 4, 17, 53, 0, 0, time.UTC)
+	ns := func(d time.Duration) string { return itoa64(base.Add(d).UnixNano()) }
+	cs := []ContainerInfo{{Name: "snapshotter"}, {Name: "worker"}, {Name: "late"}}
+	out := strings.Join([]string{
+		// docker restart: SIGTERM ignored, SIGKILL after the stop timeout.
+		ns(0) + "\tkill\tsnapshotter\t\t15",
+		ns(10*time.Second) + "\tkill\tsnapshotter\t\t9",
+		ns(10*time.Second+time.Millisecond) + "\tdie\tsnapshotter\t137",
+		// killed from outside Docker: no kill event, so not requested.
+		ns(20*time.Second) + "\tdie\tworker\t137",
+		// a kill long before the exit does not count.
+		ns(0) + "\tkill\tlate\t\t15",
+		ns(5*time.Minute) + "\tdie\tlate\t1",
+	}, "\n")
+	applyDockerExits(cs, out)
+	if e := cs[0].RecentExits; len(e) != 1 || !e[0].Requested || e[0].ExitCode != 137 {
+		t.Fatalf("snapshotter exits: %+v", e)
+	}
+	if e := cs[1].RecentExits; len(e) != 1 || e[0].Requested {
+		t.Fatalf("worker exits: %+v", e)
+	}
+	if e := cs[2].RecentExits; len(e) != 1 || e[0].Requested {
+		t.Fatalf("late exits: %+v", e)
+	}
+
+	requested := containerExitEvent(base, "snapshotter", cs[0].RecentExits[0])
+	if requested.Severity != "info" || requested.Summary != "container restarted: snapshotter (stopped through Docker, ended by SIGKILL after the stop timeout, exit code 137)" {
+		t.Fatalf("requested stop event: %+v", requested)
+	}
+	if e := containerExitEvent(base, "x", ContainerExit{ExitCode: 1, Requested: true}); e.Severity != "info" || !strings.Contains(e.Summary, "stopped through Docker, exit code 1") {
+		t.Fatalf("requested exit 1: %+v", e)
+	}
+	if e := containerExitEvent(base, "x", ContainerExit{ExitCode: 137, Requested: true, OOMKilled: true}); e.Severity != "warning" || !strings.Contains(e.Summary, "out of memory") {
+		t.Fatalf("OOM must win over requested: %+v", e)
+	}
+	if e := containerExitEvent(base, "worker", cs[1].RecentExits[0]); e.Severity != "warning" || !strings.Contains(e.Summary, "killed with SIGKILL") {
+		t.Fatalf("unrequested SIGKILL: %+v", e)
+	}
+}
+
+func TestDockerExitLogAsksForKillEvents(t *testing.T) {
+	if !strings.Contains(dockerExitFormat, `index .Actor.Attributes "signal"`) {
+		t.Fatal("exit format must read the kill signal")
+	}
+	if _, err := template.New("x").Parse(dockerExitFormat); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -97,6 +97,10 @@ type ContainerExit struct {
 	At        time.Time `json:"at"`
 	ExitCode  int       `json:"exit_code"`
 	OOMKilled bool      `json:"oom_killed,omitempty"`
+	// Requested is true when Docker itself was asked to stop or kill the
+	// container just before it exited (docker stop/restart/kill, compose,
+	// autoheal, daemon shutdown): the exit was not a crash.
+	Requested bool `json:"requested,omitempty"`
 }
 
 type PackageChange struct {

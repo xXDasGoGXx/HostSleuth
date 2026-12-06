@@ -234,15 +234,18 @@ Question answered:
 
 > Why does this container keep restarting—and what changed?
 
-The Containers view lists every container with the troubled ones first (unhealthy, restarting, crash-looping, stopped), and for each one shows:
+The Containers view lists every container with the troubled ones first (unhealthy, restarting, crash-looping, stopped, unstable), and for each one shows:
 
-- restarts in the last day and week, how many were crashes, and how many were out-of-memory kills;
-- every restart with Docker's reason, from Docker's own event log (`die` and `oom` events, exit codes), so a container that crashes and comes back between two snapshots is still caught;
+- restarts in the last day and week, how many were the host rebooting, how many were crashes, and how many were out-of-memory kills;
+- the last problem in the week (a crash, an out-of-memory kill or an unhealthy spell), when it happened and how it ended ("unhealthy for 5 minutes, then recovered");
+- every restart with Docker's reason, from Docker's own event log (`die`, `oom` and `kill` events, exit codes), so a container that crashes and comes back between two snapshots is still caught. A stop that Docker was asked for (`docker stop`/`restart`, Compose, autoheal, a daemon shutdown) is recorded as "stopped through Docker", not as a crash, even when Docker had to finish it with SIGKILL after the stop timeout;
 - health changes and the current failing-check streak;
 - image updates and recreations;
 - listener changes on the host ports the container publishes, within two minutes of its restarts, updates or failures. For host-network containers, where Docker reports no published ports, nearby listener changes are shown as context only.
 
-Evidence comes from a field-limited `docker inspect` (image ID, version label, restart count, start/finish time, exit code, OOM flag, health streak) and `docker events` limited to `die`/`oom` with name and exit code. HostSleuth never reads container environment variables, commands, mounts or host configuration, which commonly hold secrets.
+The badge describes now and the last day. **Unhealthy**, **Restarting** and **Stopped** are the current state. **Crash-looping** is three or more crashes in 7 days. **Unstable** is a crash or unhealthy spell in the last 24 hours, or two or more of either in 7 days. A single problem that recovered more than a day ago stays in the counts, the last-problem line and the story, without a badge.
+
+Evidence comes from a field-limited `docker inspect` (image ID, version label, restart count, start/finish time, exit code, OOM flag, health streak) and `docker events` limited to `die`/`oom`/`kill` with name, exit code and signal. HostSleuth never reads container environment variables, commands, mounts or host configuration, which commonly hold secrets.
 
 CLI: `hostsleuth containers` (all) or `hostsleuth containers NAME`. API: `GET /api/containers`, `GET /api/container-story?name=NAME`.
 
