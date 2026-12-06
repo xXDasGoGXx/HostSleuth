@@ -142,3 +142,123 @@ func TestContainerStoryMatchesPublishedPortsOnly(t *testing.T) {
 		t.Fatalf("notes: %v", story.Notes)
 	}
 }
+
+// The real week that prompted 1.6.1: two host reboots, one docker restart
+// that ended in SIGKILL (recorded by 1.6.0 as a crash), and one five-minute
+// unhealthy spell while a backup upload was in progress.
+func backblazeWeekFixture() (Snapshot, []Event) {
+	now := time.Date(2026, 12, 6, 15, 33, 0, 0, time.UTC)
+	snap := Snapshot{SchemaVersion: snapshotSchemaVersion, CapturedAt: now, Mode: dockerDeploymentMode, Containers: []ContainerInfo{
+		{ID: "s1", Name: "snapshotter", Image: "debian", Status: "Up 44 hours (healthy)", StartedAt: "2026-12-04T19:37:12Z", ImageID: "sha256:d"},
+		{ID: "u1", Name: "uploader", Image: "debian", Status: "Up 44 hours (healthy)", StartedAt: "2026-12-04T19:37:12Z", ImageID: "sha256:d"},
+	}}
+	at := func(s string) time.Time {
+		t, err := time.Parse(time.RFC3339, s)
+		if err != nil {
+			panic(err)
+		}
+		return t
+	}
+	ev := func(t, cat, sev, s string) Event { return Event{At: at(t), Category: cat, Severity: sev, Summary: s} }
+	return snap, []Event{
+		ev("2026-12-01T00:59:49Z", "system", "warning", "host reboot detected: current boot started 2026-12-01T00:57:30Z"),
+		ev("2026-12-01T00:59:49Z", "container", "warning", "container restarted: snapshotter (how the previous run ended was not reported)"),
+		ev("2026-12-01T00:59:49Z", "container", "warning", "container restarted: uploader (how the previous run ended was not reported)"),
+		ev("2026-12-02T01:01:50Z", "container", "warning", "container changed: uploader: running (healthy) -> running (unhealthy)"),
+		ev("2026-12-02T01:06:50Z", "container", "info", "container changed: uploader: running (unhealthy) -> running (healthy)"),
+		ev("2026-12-04T02:32:50Z", "container", "info", "container recreated: snapshotter (same image)"),
+		ev("2026-12-04T17:53:17Z", "container", "warning", "container restarted: snapshotter (killed with SIGKILL, exit code 137)"),
+		ev("2026-12-04T19:37:13Z", "system", "warning", "host reboot detected: current boot started 2026-12-04T19:35:40Z"),
+		ev("2026-12-04T19:37:13Z", "container", "warning", "container restarted: snapshotter (how the previous run ended was not reported)"),
+		ev("2026-12-04T19:37:13Z", "container", "warning", "container restarted: uploader (how the previous run ended was not reported)"),
+	}
+}
+
+func TestOldRecoveredProblemsDoNotKeepTheBadge(t *testing.T) {
+	snap, events := backblazeWeekFixture()
+	list := BuildContainerList(snap, events)
+	byName := map[string]ContainerSummary{}
+	for _, c := range list.Containers {
+		byName[c.Name] = c
+	}
+	snapshotter, uploader := byName["snapshotter"], byName["uploader"]
+	if snapshotter.Attention != "" || uploader.Attention != "" {
+		t.Fatalf("badges for recovered, days-old problems: snapshotter %q uploader %q", snapshotter.Attention, uploader.Attention)
+	}
+	if snapshotter.Restarts7d != 3 || snapshotter.RebootRestarts7d != 2 || snapshotter.Crashes7d != 1 || snapshotter.Crashes24h != 0 {
+		t.Fatalf("snapshotter counts: %+v", snapshotter)
+	}
+	if snapshotter.LastProblem != "restarted after it was killed with SIGKILL (exit code 137)" || snapshotter.LastProblemAt == nil {
+		t.Fatalf("snapshotter last problem: %q", snapshotter.LastProblem)
+	}
+	if uploader.Restarts7d != 2 || uploader.RebootRestarts7d != 2 || uploader.Unhealthy7d != 1 || uploader.Unhealthy24h != 0 {
+		t.Fatalf("uploader counts: %+v", uploader)
+	}
+	if uploader.LastProblem != "unhealthy for 5 minutes, then recovered" || !uploader.LastProblemAt.Equal(time.Date(2026, 12, 2, 1, 1, 50, 0, time.UTC)) {
+		t.Fatalf("uploader last problem: %q at %v", uploader.LastProblem, uploader.LastProblemAt)
+	}
+
+	story := BuildContainerStory(snap, events, "uploader")
+	want := "uploader is running and healthy now. It restarted twice in 7 days. All of them were the host rebooting. Docker reported it unhealthy once. The last problem was 5 days ago (unhealthy for 5 minutes, then recovered); nothing since."
+	if story.Status != "pass" || story.Conclusion != want {
+		t.Fatalf("uploader story: %s\n%q\nwant\n%q", story.Status, story.Conclusion, want)
+	}
+	story = BuildContainerStory(snap, events, "snapshotter")
+	if story.Status != "pass" || !strings.Contains(story.Conclusion, "(1 crash). 2 were the host rebooting.") || strings.Contains(story.Conclusion, "None were crashes") {
+		t.Fatalf("snapshotter story: %q", story.Conclusion)
+	}
+}
+
+func TestRecentOrRepeatedProblemsKeepTheBadge(t *testing.T) {
+	snap, events := backblazeWeekFixture()
+	now := snap.CapturedAt
+	// The same unhealthy spell, but within the last day.
+	recent := append(append([]Event{}, events...),
+		Event{At: now.Add(-3 * time.Hour), Category: "container", Severity: "warning", Summary: "container changed: snapshotter: running (healthy) -> running (unhealthy)"},
+		Event{At: now.Add(-3*time.Hour + 5*time.Minute), Category: "container", Severity: "info", Summary: "container changed: snapshotter: running (unhealthy) -> running (healthy)"},
+	)
+	// A second unhealthy spell days later: a pattern.
+	repeated := append(append([]Event{}, events...),
+		Event{At: now.Add(-50 * time.Hour), Category: "container", Severity: "warning", Summary: "container changed: uploader: running (healthy) -> running (unhealthy)"},
+		Event{At: now.Add(-50*time.Hour + 5*time.Minute), Category: "container", Severity: "info", Summary: "container changed: uploader: running (unhealthy) -> running (healthy)"},
+	)
+	for name, tc := range map[string]struct {
+		events []Event
+		who    string
+	}{"recent": {recent, "snapshotter"}, "repeated": {repeated, "uploader"}} {
+		for _, c := range BuildContainerList(snap, tc.events).Containers {
+			if c.Name == tc.who && c.Attention != "unstable" {
+				t.Errorf("%s: %s attention %q, want unstable (%+v)", name, c.Name, c.Attention, c)
+			}
+		}
+	}
+	// Unhealthy right now always wins, and its story says it still is.
+	sick := snap
+	sick.Containers = append([]ContainerInfo{}, snap.Containers...)
+	sick.Containers[1].Status = "Up 44 hours (unhealthy)"
+	sickEvents := append(append([]Event{}, events...), Event{At: now.Add(-10 * time.Minute), Category: "container", Severity: "warning", Summary: "container changed: uploader: running (healthy) -> running (unhealthy)"})
+	for _, c := range BuildContainerList(sick, sickEvents).Containers {
+		if c.Name == "uploader" && (c.Attention != "unhealthy" || c.LastProblem != "unhealthy, and still is") {
+			t.Fatalf("unhealthy now: %+v", c)
+		}
+	}
+}
+
+func TestReplayDoesNotDrawRequestedStopsAsCrashes(t *testing.T) {
+	now := time.Date(2026, 12, 6, 15, 0, 0, 0, time.UTC)
+	snap := Snapshot{SchemaVersion: snapshotSchemaVersion, CapturedAt: now, Mode: dockerDeploymentMode, Containers: []ContainerInfo{{ID: "s1", Name: "snapshotter", Image: "debian", Status: "Up 2 hours"}}}
+	events := []Event{
+		{At: now.Add(-time.Hour), Category: "container", Severity: "info", Summary: "container restarted: snapshotter (stopped through Docker, ended by SIGKILL after the stop timeout, exit code 137)"},
+		{At: now.Add(-30 * time.Minute), Category: "container", Severity: "warning", Summary: "container restarted: snapshotter (killed with SIGKILL, exit code 137)"},
+	}
+	r := BuildReplay(snap, events)
+	var kinds []string
+	for _, e := range r.Events {
+		if e.Container == "snapshotter" {
+			kinds = append(kinds, e.Kind)
+		}
+	}
+	if strings.Join(kinds, ",") != "clean,crash" {
+		t.Fatalf("replay kinds: %v", kinds)
+	}
+}

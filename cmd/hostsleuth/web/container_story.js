@@ -104,11 +104,25 @@
 
   function countLine(summary) {
     const parts = [];
+    const reboots = summary.reboot_restarts_7d || 0;
     if (summary.restarts_24h) parts.push(`${summary.restarts_24h} restart${summary.restarts_24h === 1 ? "" : "s"} today`);
-    if (summary.restarts_7d && summary.restarts_7d !== summary.restarts_24h) parts.push(`${summary.restarts_7d} in 7 days`);
+    if (summary.restarts_7d && summary.restarts_7d !== summary.restarts_24h) {
+      let week = `${summary.restarts_7d} in 7 days`;
+      if (reboots && reboots === summary.restarts_7d) week += reboots === 1 ? " (host reboot)" : " (host reboots)";
+      else if (reboots) week += ` (${reboots} host reboot${reboots === 1 ? "" : "s"})`;
+      parts.push(week);
+    }
+    if (summary.crashes_7d) parts.push(`${summary.crashes_7d} crash${summary.crashes_7d === 1 ? "" : "es"}`);
     if (summary.oom_kills_7d) parts.push(`${summary.oom_kills_7d} out-of-memory`);
     if (summary.unhealthy_7d) parts.push(`unhealthy ${summary.unhealthy_7d}×`);
     return parts.join(" · ") || "No restarts or health problems in 7 days";
+  }
+
+  // The newest problem in the window and how it ended, so a badge-free
+  // card still says what happened and when.
+  function problemLine(summary) {
+    if (!summary.last_problem || !summary.last_problem_at) return "";
+    return `Last problem ${formatTime(summary.last_problem_at)}: ${summary.last_problem}`;
   }
 
   function renderContainerList(data) {
@@ -146,6 +160,13 @@
       counts.textContent = countLine(summary);
 
       card.append(head, image, counts);
+      const problem = problemLine(summary);
+      if (problem) {
+        const line = document.createElement("span");
+        line.className = `container-card-problem${summary.attention ? " current" : ""}`;
+        line.textContent = problem;
+        card.append(line);
+      }
       if (summary.last_update_at) {
         const update = document.createElement("span");
         update.className = "container-card-update";

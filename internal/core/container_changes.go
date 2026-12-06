@@ -119,6 +119,13 @@ func containerExitEvent(at time.Time, name string, exit ContainerExit) Event {
 	switch {
 	case exit.OOMKilled:
 		how = "killed for running out of memory"
+	case exit.Requested && exit.ExitCode == 137:
+		// docker stop/restart: SIGTERM, then SIGKILL after the stop timeout.
+		how = "stopped through Docker, ended by SIGKILL after the stop timeout, exit code 137"
+		severity = "info"
+	case exit.Requested:
+		how = fmt.Sprintf("stopped through Docker, exit code %d", exit.ExitCode)
+		severity = "info"
 	case exit.ExitCode == 0:
 		how = "stopped cleanly, exit code 0"
 		severity = "info"

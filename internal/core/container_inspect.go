@@ -46,21 +46,29 @@ func enrichContainers(ctx context.Context, containers []ContainerInfo) {
 // bounded in-memory event log.
 const containerExitWindow = 30 * time.Minute
 
-// dockerExitFormat selects the event time, action, container name and exit
-// code only; event attributes can include every container label.
-const dockerExitFormat = `{{.TimeNano}}{{"\t"}}{{.Action}}{{"\t"}}{{.Actor.Attributes.name}}{{"\t"}}{{index .Actor.Attributes "exitCode"}}`
+// dockerExitFormat selects the event time, action, container name, exit
+// code and kill signal only; event attributes can include every container
+// label.
+const dockerExitFormat = `{{.TimeNano}}{{"\t"}}{{.Action}}{{"\t"}}{{.Actor.Attributes.name}}{{"\t"}}{{index .Actor.Attributes "exitCode"}}{{"\t"}}{{index .Actor.Attributes "signal"}}`
+
+// containerRequestedStopWindow: Docker emits "kill" when it is asked to stop
+// a container (SIGTERM first, SIGKILL after the stop timeout). A die within
+// this window after the newest kill was requested through Docker.
+const containerRequestedStopWindow = 2 * time.Minute
 
 func collectDockerExitLog(ctx context.Context, now time.Time) string {
 	return run(ctx, "docker", "events",
 		"--since", strconv.FormatInt(now.Add(-containerExitWindow).Unix(), 10),
 		"--until", strconv.FormatInt(now.Unix(), 10),
-		"--filter", "type=container", "--filter", "event=die", "--filter", "event=oom",
+		"--filter", "type=container", "--filter", "event=die", "--filter", "event=oom", "--filter", "event=kill",
 		"--format", dockerExitFormat)
 }
 
-// applyDockerExits turns die/oom events into per-container exits. Docker
-// emits "oom" just before the matching "die", so an oom within a few
-// seconds before a die marks that exit as out-of-memory.
+// applyDockerExits turns die/oom/kill events into per-container exits.
+// Docker emits "oom" just before the matching "die", so an oom within a few
+// seconds before a die marks that exit as out-of-memory. A "kill" shortly
+// before a die means Docker was asked to stop the container, so that exit
+// was requested, not a crash.
 func applyDockerExits(containers []ContainerInfo, text string) {
 	type raw struct {
 		at       time.Time
@@ -88,6 +96,7 @@ func applyDockerExits(containers []ContainerInfo, text string) {
 		byName[containers[i].Name] = i
 	}
 	lastOOM := map[string]time.Time{}
+	lastKill := map[string]time.Time{}
 	for _, e := range events {
 		idx, ok := byName[e.name]
 		if !ok {
@@ -96,12 +105,20 @@ func applyDockerExits(containers []ContainerInfo, text string) {
 		switch e.action {
 		case "oom":
 			lastOOM[e.name] = e.at
+		case "kill":
+			// The newest kill counts: SIGKILL follows SIGTERM after the
+			// stop timeout, however long the container's timeout is.
+			lastKill[e.name] = e.at
 		case "die":
 			exit := ContainerExit{At: e.at, ExitCode: e.exitCode}
 			if t, seen := lastOOM[e.name]; seen && !t.After(e.at) && e.at.Sub(t) <= 10*time.Second {
 				exit.OOMKilled = true
 				delete(lastOOM, e.name)
 			}
+			if t, seen := lastKill[e.name]; seen && !t.After(e.at) && e.at.Sub(t) <= containerRequestedStopWindow {
+				exit.Requested = true
+			}
+			delete(lastKill, e.name)
 			c := &containers[idx]
 			c.RecentExits = append(c.RecentExits, exit)
 			if len(c.RecentExits) > 20 {

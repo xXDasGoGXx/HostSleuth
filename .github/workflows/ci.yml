@@ -492,6 +492,36 @@ jobs:
           print("container story:", story["conclusion"])
           PY
           docker rm -f hs-crashloop
+      - name: Verify a docker restart is not recorded as a crash
+        run: |
+          set -eu
+          # PID 1 ignores SIGTERM, so `docker restart -t 2` ends it with
+          # SIGKILL (exit 137). Docker was asked to stop it: not a crash.
+          docker run -d --name hs-stubborn --restart unless-stopped alpine:3.20 sh -c 'trap "" TERM; while true; do sleep 1; done'
+          sleep 70
+          docker restart -t 2 hs-stubborn
+          python3 - <<'PY'
+          import json, time, urllib.request
+          def get(path):
+              with urllib.request.urlopen("http://127.0.0.1:8787" + path, timeout=20) as r:
+                  return json.load(r)
+          deadline = time.time() + 240
+          while True:
+              mine = [e for e in get("/api/events") if e["summary"].startswith("container restarted: hs-stubborn (")]
+              if mine:
+                  break
+              if time.time() > deadline:
+                  raise SystemExit("no restart recorded for hs-stubborn")
+              time.sleep(10)
+          event = mine[-1]
+          print("recorded:", event["summary"], event["severity"])
+          assert "stopped through Docker" in event["summary"] and "exit code 137" in event["summary"], event
+          assert event["severity"] == "info", event
+          story = get("/api/container-story?name=hs-stubborn")
+          assert story["summary"]["crashes_7d"] == 0 and not story["summary"].get("attention"), story["summary"]
+          print("container story:", story["conclusion"])
+          PY
+          docker rm -f hs-stubborn
       - name: Verify Why it is unhealthy against real Docker health checks
         run: |
           set -eu

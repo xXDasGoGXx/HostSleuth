@@ -12,6 +12,8 @@
 .container-card-image { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
 .container-card-counts { color: var(--muted-2); font-size: .78rem; }
 .container-card-update { color: var(--accent); font-size: .74rem; }
+.container-card-problem { color: var(--muted); font-size: .74rem; }
+.container-card-problem.current { color: var(--warn); }
 .container-badge { flex: none; padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border: 1px solid currentColor; }
 .container-badge.unhealthy, .container-badge.restarting, .container-badge.crash-looping { color: var(--bad); }
 .container-badge.stopped, .container-badge.unstable { color: var(--warn); }
