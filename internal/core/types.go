@@ -21,6 +21,7 @@ type Snapshot struct {
 	Containers         []ContainerInfo     `json:"containers,omitempty"`
 	PackageChanges     []PackageChange     `json:"package_changes,omitempty"`
 	ConfigFingerprints []ConfigFingerprint `json:"config_fingerprints,omitempty"`
+	Pressure map[string]PressureSample `json:"pressure,omitempty"`
 }
 
 type HostInfo struct {

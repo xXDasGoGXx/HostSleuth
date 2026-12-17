@@ -2,6 +2,12 @@
 
 This file stays intentionally short. Completed milestone detail belongs in `docs/history/`. The ordered forward plan is in `docs/ROADMAP.md`.
 
+## 2026-12-17 owner-requested resource evidence
+
+- [ ] Test development PSI collector, timeline crossing events and UI; stable/recovery unchanged until accepted release.
+- [ ] Evaluate per-container cgroup v2 memory.events and cpu.stat evidence without broadening Docker permissions.
+- [ ] Add Docker event continuity limits to incident evidence; avoid unsupported causal conclusions.
+
 ## Completed
 
 - [x] M0 — repository foundation.

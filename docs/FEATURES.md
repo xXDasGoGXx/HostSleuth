@@ -380,3 +380,7 @@ Full security rules are documented in `docs/design/REDACTED-EVIDENCE-BUNDLE.md` 
 ![HostSleuth Diagnose view](images/diagnose.png)
 
 _Real public-safe Diagnose view captured from the supported Docker Compose deployment during M3 acceptance._
+
+## Kernel resource pressure (development)
+
+HostSleuth reads kernel PSI from `/proc/pressure/{cpu,memory,io}` where available, without additional permissions. The host facts show `some avg60` (percentage of time tasks stalled in the preceding 60 seconds); unknown is distinct from measured zero. Timeline events report crossings of fixed 25% CPU and 10% memory/I/O stall thresholds. These are correlation clues, not proof of causation. Docker deployment uses the visible kernel data; no cgroup-specific attribution is claimed. Missing or malformed data produces no recovery event or fabricated percentage. Per-container cgroup counters and event continuity are separate follow-up work.
