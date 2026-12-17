@@ -919,6 +919,11 @@ function renderHost(snapshot) {
     ["Architecture", host.architecture || "—"],
     ["CPU", host.cpu_count ? `${host.cpu_count} logical CPUs` : "—"],
     ["Memory", formatMemory(host.memory_total)],
+    ...["cpu", "memory", "io"].map(resource => {
+      const sample = snapshot.pressure?.[resource];
+      const value = sample?.some_avg60;
+      return [resource.toUpperCase() + " stall (60 s)", typeof value === "number" ? value.toFixed(2) + "% of time" : "Unknown"];
+    }),
     ["Uptime", host.uptime || "—"],
     ["Snapshot", formatTime(snapshot.captured_at)],
   ];
