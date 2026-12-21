@@ -1,8 +1,14 @@
 # HostSleuth — Current Handoff
 
-Last updated: 2026-12-06 (v1.6.1)
+Last updated: 2026-12-20 (v1.7.0)
 
-## Stable / public / live / recovery state — v1.6.1
+## Stable / public / live / recovery state — v1.7.0
+
+Stable/public/live/recovery are aligned on `v1.7.0` / `mjmalleo/hostsleuth:1.7.0`, published from exact source `590240c1f597` (PR #103: kernel resource pressure capture and timeline crossings, read from `/proc/pressure` only) by release workflow `50708375267`.
+
+Verified live 2026-12-20 (18:39 Phoenix): OMV compose sync (OMV-Docker-Rebuild 27c38458) pulled `mjmalleo/hostsleuth:1.7.0`, healthy; `/api/about` = `v1.7.0` / `590240c1f597`.
+
+## Previous release — v1.6.1
 
 Stable/public/live/recovery are aligned on `v1.6.1` / `mjmalleo/hostsleuth:1.6.1`, published from exact source `dff486b9ff61ce46a232608b26e4e9b18e3c5b59` (PR #101) by release workflow `47669544001`.
 
