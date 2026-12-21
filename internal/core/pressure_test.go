@@ -10,7 +10,7 @@ func TestPressureParser(t *testing.T) {
 	for _, test := range []struct {
 		text string
 		want float64
-		ok bool
+		ok   bool
 	}{
 		{"some avg10=0.01 avg60=12.50 avg300=2.00 total=9\nfull avg60=0.10\n", 12.5, true},
 		{"some avg60=0.00\n", 0, true},

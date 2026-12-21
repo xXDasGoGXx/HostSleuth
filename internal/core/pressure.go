@@ -63,7 +63,7 @@ func diffPressure(at time.Time, oldSnap, newSnap Snapshot) []Event {
 	}
 	var events []Event
 	for _, item := range []struct {
-		resource string
+		resource  string
 		threshold float64
 	}{
 		{"cpu", 25}, {"memory", 10}, {"io", 10},

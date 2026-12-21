@@ -9,19 +9,19 @@ const (
 )
 
 type Snapshot struct {
-	SchemaVersion      int                 `json:"schema_version"`
-	CapturedAt         time.Time           `json:"captured_at"`
-	Mode               string              `json:"mode,omitempty"`
-	Host               HostInfo            `json:"host"`
-	Interfaces         []InterfaceInfo     `json:"interfaces,omitempty"`
-	Filesystems        []FilesystemInfo    `json:"filesystems,omitempty"`
-	Routes             []string            `json:"routes,omitempty"`
-	Listeners          []Listener          `json:"listeners,omitempty"`
-	Services           []ServiceInfo       `json:"services,omitempty"`
-	Containers         []ContainerInfo     `json:"containers,omitempty"`
-	PackageChanges     []PackageChange     `json:"package_changes,omitempty"`
-	ConfigFingerprints []ConfigFingerprint `json:"config_fingerprints,omitempty"`
-	Pressure map[string]PressureSample `json:"pressure,omitempty"`
+	SchemaVersion      int                       `json:"schema_version"`
+	CapturedAt         time.Time                 `json:"captured_at"`
+	Mode               string                    `json:"mode,omitempty"`
+	Host               HostInfo                  `json:"host"`
+	Interfaces         []InterfaceInfo           `json:"interfaces,omitempty"`
+	Filesystems        []FilesystemInfo          `json:"filesystems,omitempty"`
+	Routes             []string                  `json:"routes,omitempty"`
+	Listeners          []Listener                `json:"listeners,omitempty"`
+	Services           []ServiceInfo             `json:"services,omitempty"`
+	Containers         []ContainerInfo           `json:"containers,omitempty"`
+	PackageChanges     []PackageChange           `json:"package_changes,omitempty"`
+	ConfigFingerprints []ConfigFingerprint       `json:"config_fingerprints,omitempty"`
+	Pressure           map[string]PressureSample `json:"pressure,omitempty"`
 }
 
 type HostInfo struct {
