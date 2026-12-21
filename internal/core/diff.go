@@ -13,6 +13,7 @@ func DiffSnapshots(oldSnap, newSnap Snapshot) []Event {
 		at = time.Now().UTC()
 	}
 	var events []Event
+	events = append(events, diffPressure(at, oldSnap, newSnap)...)
 	if oldSnap.SchemaVersion >= rebootStorySchemaVersion && oldSnap.Host.BootID != "" && newSnap.Host.BootID != "" && oldSnap.Host.BootID != newSnap.Host.BootID {
 		summary := "host reboot detected: kernel boot identity changed"
 		if !newSnap.Host.BootStartedAt.IsZero() {

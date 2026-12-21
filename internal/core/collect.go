@@ -48,6 +48,7 @@ func Collect(ctx context.Context) Snapshot {
 			BootStartedAt: bootStartedAt,
 		},
 	}
+	s.Pressure = collectPressure("/proc/pressure")
 	s.Interfaces = collectInterfaces()
 	if mode != dockerDeploymentMode {
 		s.Filesystems = collectFilesystems()
